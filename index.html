@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Radial Halftone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #121821;
+      --panel-2: #0f141c;
+      --text: #e6eef7;
+      --muted: #94a3b8;
+      --accent: #4ea1ff;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      width: 100vw;
+      padding: 20px 80px;
+      pointer-events: none;
+      background: var(--header-bg-color, #FFFFFF);
+      border-radius: 0;
+    }
+
+    .header * {
+      pointer-events: auto;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .header-left, .header-right {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 20.954px;
+      color: var(--header-text-color, #3C8BFE);
+      letter-spacing: -0.8382px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .header-left {
+      text-align: left;
+    }
+
+    .header-right {
+      text-align: right;
+    }
+
+    .header-colors {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+    }
+
+    .color-badge {
+      border: 0.616px solid var(--header-text-color, #3C8BFE);
+      border-radius: 19.721px;
+      padding: 6.163px 10.163px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6.163px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+
+    .color-picker-hidden {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    .color-badge p {
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 18px;
+      line-height: 1;
+      color: var(--header-text-color, #3C8BFE);
+      margin: 0;
+    }
+
+    .header-bottom {
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 18px;
+      line-height: 1;
+      color: var(--header-text-color, #3C8BFE);
+      width: auto;
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .header-bottom a {
+      color: inherit;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      transition: color 0.3s ease-in-out;
+    }
+
+    .header-bottom a:hover {
+      opacity: 1;
+    }
+
+    /* Arrow icon container - hidden by default */
+    .header-bottom-hover-icon {
+      width: 14px;
+      height: 14px;
+      position: relative;
+      flex-shrink: 0;
+      opacity: 0;
+      visibility: hidden;
+      overflow: visible;
+      transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out, transform 0.3s ease-in-out;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(45deg); /* Start pointing to the right */
+    }
+
+    .header-bottom-hover-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      color: var(--header-text-color, #3C8BFE); /* Start with color2 */
+      transition: color 0.3s ease-in-out;
+    }
+
+    /* Show icon when link is hovered - fade in and rotate from right to top-right */
+    .header-bottom a:hover .header-bottom-hover-icon {
+      opacity: 1;
+      visibility: visible;
+      transform: rotate(0deg); /* Rotate to point top-right (45deg counter-clockwise from right) */
+    }
+
+    /* Change text and icon color to black at the same time as icon reaches 100% opacity */
+    .header-bottom a:hover {
+      color: black !important;
+      transition: color 0.3s ease-in-out;
+    }
+
+    .header-bottom a:hover .header-bottom-hover-icon svg {
+      color: black; /* Turn SVG black on hover */
+    }
+
+    .canvas-wrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100vw;
+      height: 100vh;
+      background: #f7f9fb;
+      display: block;
+    }
+
+    /* Tab Navigation */
+    .tabs-container {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 200;
+    }
+
+    .tabs-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      padding: 20px;
+      font-family: 'Suisse Int\'l', 'Suisse International', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 20.954px;
+      color: var(--header-text-color, #3C8BFE);
+      opacity: 1;
+      border-top: 1px solid rgba(60, 139, 254, 0.1);
+      background: var(--header-bg-color, #FFFFFF);
+    }
+
+    .tab {
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+      user-select: none;
+      opacity: 1;
+    }
+
+    .tab:hover {
+      opacity: 0.8;
+    }
+
+    .tab.active {
+      color: var(--header-text-color, #3C8BFE);
+      opacity: 1;
+    }
+
+    .tab-separator {
+      color: var(--header-text-color, #3C8BFE);
+      opacity: 0.3;
+    }
+
+    /* Slide-up Panel */
+    .settings-panel {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 201;
+      background: #ffffff;
+      transform: translateY(100%);
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .settings-panel.open {
+      transform: translateY(0);
+    }
+
+    .panel-header {
+      background: rgba(0, 0, 0, 0);
+      padding: 20px 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .close-btn {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(60, 139, 254, 0.9);
+      border: none;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .close-btn:hover {
+      background: rgba(60, 139, 254, 1);
+      transform: translateX(-50%) scale(1.1);
+    }
+
+    .panel-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      background: #ffffff;
+      font-family: 'Suisse Int\'l', 'Suisse International', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+
+    .panel-content h3 {
+      font-family: 'Suisse Int\'l', 'Suisse International', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-weight: normal;
+    }
+
+    .panel-content::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .panel-content::-webkit-scrollbar-track {
+      background: #f5f5f5;
+    }
+
+    .panel-content::-webkit-scrollbar-thumb {
+      background: var(--header-color, #3C8BFE);
+      border-radius: 4px;
+    }
+
+    /* Control Rows */
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .control-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      color: var(--header-color, #3C8BFE);
+      font-weight: 500;
+    }
+
+    .info-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--header-color, #3C8BFE);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: help;
+    }
+
+    .control-inputs {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .number-input {
+      width: 60px;
+      padding: 8px;
+      border: 1px solid var(--header-color, #3C8BFE);
+      border-radius: 4px;
+      background: rgba(60, 139, 254, 0.1);
+      color: var(--header-color, #3C8BFE);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .slider-container {
+      position: relative;
+      width: 200px;
+      height: 4px;
+      background: #ff6b35;
+      border-radius: 2px;
+    }
+
+    .slider-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background: #ff6b35;
+      border-radius: 2px;
+    }
+
+    .slider-handle {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 16px;
+      height: 16px;
+      background: #ff6b35;
+      border-radius: 50%;
+      cursor: grab;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .slider-handle:active {
+      cursor: grabbing;
+    }
+
+    .slider-end {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 2px;
+      height: 100%;
+      background: #ff6b35;
+    }
+
+    input[type="range"].orange-slider {
+      width: 200px;
+      height: 4px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--header-color, #3C8BFE);
+      border-radius: 2px;
+      outline: none;
+    }
+
+    input[type="range"].orange-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: var(--header-color, #3C8BFE);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    input[type="range"].orange-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: var(--header-color, #3C8BFE);
+      border-radius: 50%;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* Button Groups */
+    .button-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: 1px solid var(--header-color, #3C8BFE);
+      background: white;
+      color: var(--header-color, #3C8BFE);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s ease;
+      font-family: 'Georgia', 'Times New Roman', serif;
+    }
+
+    .btn.active {
+      background: rgba(60, 139, 254, 0.15);
+      color: var(--header-color, #3C8BFE);
+    }
+
+    .btn:hover {
+      background: rgba(60, 139, 254, 0.1);
+    }
+
+    /* Upload Section */
+    .upload-section {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .upload-area {
+      border: 2px dashed var(--header-color, #3C8BFE);
+      border-radius: 8px;
+      padding: 40px;
+      margin: 20px 0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .upload-area:hover {
+      background: rgba(60, 139, 254, 0.05);
+    }
+
+    .upload-btn {
+      background: var(--header-color, #3C8BFE);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 10px;
+      font-family: 'Georgia', 'Times New Roman', serif;
+    }
+
+    .upload-btn:hover {
+      background: var(--header-color-hover, #2d5aa0);
+    }
+
+    .remove-btn {
+      background: rgba(220, 38, 38, 0.1);
+      color: #dc2626;
+      border: 1px solid #dc2626;
+      padding: 12px 24px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 10px;
+      font-family: 'Georgia', 'Times New Roman', serif;
+    }
+
+    .remove-btn:hover {
+      background: rgba(220, 38, 38, 0.2);
+    }
+
+    /* Download Section */
+    .download-section {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .download-btn {
+      background: var(--header-color, #3C8BFE);
+      color: white;
+      border: none;
+      padding: 16px 32px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 500;
+      font-family: 'Georgia', 'Times New Roman', serif;
+    }
+
+    .download-btn:hover {
+      background: var(--header-color-hover, #2d5aa0);
+    }
+
+    /* Effect Toggles */
+    .effect-toggle {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .effect-toggle input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--header-color, #3C8BFE);
+      cursor: pointer;
+    }
+
+    .effect-toggle label {
+      color: var(--header-color, #3C8BFE);
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-top">
+      <div class="header-left">Bitmap</div>
+      <div class="header-colors">
+        <div class="color-badge" id="colorBadge1">
+          <p id="colorText1">#FFFFFF</p>
+          <input type="color" id="colorPicker1" class="color-picker-hidden" value="#FFFFFF">
+        </div>
+        <div class="color-badge" id="colorBadge2">
+          <p id="colorText2">#3C8BFE</p>
+          <input type="color" id="colorPicker2" class="color-picker-hidden" value="#3C8BFE">
+        </div>
+      </div>
+      <div class="header-right">Radial Tool</div>
+    </div>
+    <div class="header-bottom">
+      <a href="https://www.catattempts.life/" target="_blank" rel="noopener noreferrer" class="header-bottom-link">
+        Cat Hoang
+        <span class="header-bottom-hover-icon">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 13L13 1M13 1H1M13 1V13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </a>
+    </div>
+  </div>
+  
+  <div class="canvas-wrap">
+    <canvas id="c"></canvas>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="tabs-container">
+    <div class="tabs-bar">
+      <div class="tab" data-tab="upload">UPLOAD</div>
+      <span class="tab-separator">/</span>
+      <div class="tab" data-tab="textures">TEXTURES</div>
+      <span class="tab-separator">/</span>
+      <div class="tab" data-tab="download">DOWNLOAD</div>
+    </div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div class="settings-panel" id="settingsPanel">
+    <div class="panel-header">
+      <button class="close-btn" id="closePanel">×</button>
+    </div>
+    <div class="panel-content" id="panelContent">
+      <!-- Content will be dynamically loaded based on active tab -->
+    </div>
+  </div>
+
+  <!-- Hidden file input for upload -->
+  <input type="file" id="upload" accept="image/*" style="display: none;" />
+
+<script>
+(() => {
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const upload = document.getElementById("upload");
+  const settingsPanel = document.getElementById("settingsPanel");
+  const panelContent = document.getElementById("panelContent");
+  const closePanelBtn = document.getElementById("closePanel");
+
+  // Color pickers
+  const colorBadge1 = document.getElementById("colorBadge1");
+  const colorBadge2 = document.getElementById("colorBadge2");
+  const colorPicker1 = document.getElementById("colorPicker1");
+  const colorPicker2 = document.getElementById("colorPicker2");
+  const colorText1 = document.getElementById("colorText1");
+  const colorText2 = document.getElementById("colorText2");
+
+  // Tabs
+  const tabs = document.querySelectorAll(".tab");
+  let activeTab = "upload";
+
+  let img = new Image();
+  let imgCanvas = document.createElement("canvas");
+  let imgCtx = imgCanvas.getContext("2d", { willReadFrequently: true });
+  let hasUserImage = false;
+
+  let dots = [];
+  let mouse = { x: -9999, y: -9999, inside: false };
+
+  const state = {
+    spacing: 7,
+    maxDot: 4,
+    density: 135,
+    hoverBoost: 1.2,
+    bgColor: "#f7f9fb",
+    dotColor: "#3C8BFE",
+    color1: "#FFFFFF",
+    color2: "#3C8BFE",
+    noiseStrength: 4,
+    noiseDensity: 1.3,
+    pixelDensity: 1,
+    enableNoise: false,
+    enableTexture: false,
+    enableBlur: false,
+    enableRipple: true, // Ripple enabled by default
+    t: 0,
+    w: 0,
+    h: 0,
+  };
+
+  // Color picker handlers
+  colorBadge1.addEventListener("click", () => colorPicker1.click());
+  colorBadge2.addEventListener("click", () => colorPicker2.click());
+
+  colorPicker1.addEventListener("input", (e) => {
+    const color = e.target.value.toUpperCase();
+    state.color1 = color;
+    state.bgColor = color; // Auto-apply to ellipse container background
+    colorText1.textContent = color;
+    updateHeaderColor();
+  });
+
+  colorPicker2.addEventListener("input", (e) => {
+    const color = e.target.value.toUpperCase();
+    state.color2 = color;
+    state.dotColor = color; // Auto-apply to ellipses
+    colorText2.textContent = color;
+    updateHeaderColor();
+  });
+
+  // Update header and settings colors
+  // Background uses color1, text uses color2
+  function updateHeaderColor() {
+    document.documentElement.style.setProperty('--header-bg-color', state.color1);
+    document.documentElement.style.setProperty('--header-text-color', state.color2);
+    document.documentElement.style.setProperty('--header-color', state.color2); // Keep for backward compatibility
+    // Calculate darker hover color
+    const rgb = hexToRgb(state.color2);
+    if (rgb) {
+      const hoverR = Math.max(0, rgb.r - 30);
+      const hoverG = Math.max(0, rgb.g - 30);
+      const hoverB = Math.max(0, rgb.b - 30);
+      const hoverColor = `#${hoverR.toString(16).padStart(2, '0')}${hoverG.toString(16).padStart(2, '0')}${hoverB.toString(16).padStart(2, '0')}`;
+      document.documentElement.style.setProperty('--header-color-hover', hoverColor);
+    }
+  }
+  
+  // Initialize header color
+  updateHeaderColor();
+
+  // Tab handlers
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      const tabName = tab.dataset.tab;
+      if (tabName) {
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        activeTab = tabName;
+        loadTabContent(tabName);
+        settingsPanel.classList.add("open");
+      }
+    });
+  });
+
+  closePanelBtn.addEventListener("click", () => {
+    settingsPanel.classList.remove("open");
+    tabs.forEach(t => t.classList.remove("active"));
+  });
+
+  // Load tab content
+  function loadTabContent(tabName) {
+    if (tabName === "upload") {
+      panelContent.innerHTML = `
+        <div class="upload-section">
+          <h3 style="color: var(--header-color, #3C8BFE); margin-bottom: 20px;">Upload Image</h3>
+          <div class="upload-area" id="uploadArea">
+            <p style="color: var(--header-color, #3C8BFE); margin: 0;">Click to upload or drag and drop</p>
+            <p style="color: #999; font-size: 12px; margin-top: 8px;">PNG, JPG, GIF up to 10MB</p>
+          </div>
+          ${hasUserImage ? '<button class="remove-btn" id="removeImageBtn">Remove Image</button>' : ''}
+        </div>
+      `;
+      const uploadArea = document.getElementById("uploadArea");
+      uploadArea.addEventListener("click", () => upload.click());
+      if (hasUserImage) {
+        document.getElementById("removeImageBtn").addEventListener("click", removeImage);
+      }
+    } else if (tabName === "textures") {
+      panelContent.innerHTML = `
+        <div>
+          <div class="control-row">
+            <div class="control-label">
+              <span>Dot spacing</span>
+            </div>
+            <div class="control-inputs">
+              <input type="number" class="number-input" id="spacingInput" value="${state.spacing}" min="4" max="30">
+              <input type="range" class="orange-slider" id="spacingSlider" min="4" max="30" value="${state.spacing}">
+            </div>
+          </div>
+          <div class="control-row">
+            <div class="control-label">
+              <span>Max dot radius</span>
+            </div>
+            <div class="control-inputs">
+              <input type="number" class="number-input" id="maxDotInput" value="${state.maxDot}" min="2" max="20">
+              <input type="range" class="orange-slider" id="maxDotSlider" min="2" max="20" value="${state.maxDot}">
+            </div>
+          </div>
+          <div class="control-row">
+            <div class="control-label">
+              <span>Grid density</span>
+            </div>
+            <div class="control-inputs">
+              <input type="number" class="number-input" id="densityInput" value="${state.density}" min="30" max="300">
+              <input type="range" class="orange-slider" id="densitySlider" min="30" max="300" value="${state.density}">
+            </div>
+          </div>
+          <div class="control-row">
+            <div class="control-label">
+              <span>Hover inflate</span>
+            </div>
+            <div class="control-inputs">
+              <input type="number" class="number-input" id="hoverInput" value="${state.hoverBoost.toFixed(2)}" min="0" max="3" step="0.05">
+              <input type="range" class="orange-slider" id="hoverSlider" min="0" max="3" step="0.05" value="${state.hoverBoost}">
+            </div>
+          </div>
+          <div class="control-row" style="margin-top: 20px;">
+            <div class="control-label">
+              <span>Ripple Animation</span>
+            </div>
+            <div class="control-inputs">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" id="rippleCheckbox" ${state.enableRipple ? 'checked' : ''} style="width: 18px; height: 18px; cursor: pointer;">
+                <span style="color: var(--header-color, #3C8BFE);">Enable ripple effect</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      `;
+      bindTextureControls();
+    } else if (tabName === "download") {
+      panelContent.innerHTML = `
+        <div class="download-section">
+          <h3 style="color: var(--header-color, #3C8BFE); margin-bottom: 20px;">Download Image</h3>
+          <button class="download-btn" id="downloadBtn">Download PNG</button>
+        </div>
+      `;
+      document.getElementById("downloadBtn").addEventListener("click", downloadImage);
+    }
+  }
+
+  function bindTextureControls() {
+    const spacingInput = document.getElementById("spacingInput");
+    const spacingSlider = document.getElementById("spacingSlider");
+    const maxDotInput = document.getElementById("maxDotInput");
+    const maxDotSlider = document.getElementById("maxDotSlider");
+    const densityInput = document.getElementById("densityInput");
+    const densitySlider = document.getElementById("densitySlider");
+    const hoverInput = document.getElementById("hoverInput");
+    const hoverSlider = document.getElementById("hoverSlider");
+    const rippleCheckbox = document.getElementById("rippleCheckbox");
+
+    function syncInputs(input, slider, key, onChange) {
+      input.addEventListener("input", () => {
+        state[key] = +input.value;
+        slider.value = state[key];
+        onChange?.();
+      });
+      slider.addEventListener("input", () => {
+        state[key] = +slider.value;
+        input.value = state[key];
+        onChange?.();
+      });
+    }
+
+    syncInputs(spacingInput, spacingSlider, "spacing", recomputeDots);
+    syncInputs(maxDotInput, maxDotSlider, "maxDot");
+    syncInputs(densityInput, densitySlider, "density", recomputeDots);
+    syncInputs(hoverInput, hoverSlider, "hoverBoost");
+    
+    if (rippleCheckbox) {
+      rippleCheckbox.addEventListener("change", (e) => {
+        state.enableRipple = e.target.checked;
+      });
+    }
+  }
+
+  function removeImage() {
+    hasUserImage = false;
+    img = new Image();
+    upload.value = "";
+    state.enableRipple = true; // Re-enable ripple when image is removed
+    recomputeDots();
+    if (activeTab === "upload") {
+      loadTabContent("upload");
+    }
+    // Update ripple checkbox if textures tab is open
+    if (activeTab === "textures") {
+      loadTabContent("textures");
+    }
+  }
+
+  function downloadImage() {
+    const out = document.createElement("a");
+    out.download = "halftone.png";
+    out.href = canvas.toDataURL("image/png");
+    out.click();
+  }
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    state.w = window.innerWidth;
+    state.h = window.innerHeight;
+
+    recomputeDots();
+  }
+  window.addEventListener("resize", resize);
+
+  // Load a default sample (simple gradient) so it's not blank
+  function makeDefaultImage() {
+    const tmp = document.createElement("canvas");
+    tmp.width = tmp.height = 512;
+    const tctx = tmp.getContext("2d");
+    const g = tctx.createRadialGradient(220, 190, 10, 256, 256, 320);
+    g.addColorStop(0, "#000");
+    g.addColorStop(1, "#fff");
+    tctx.fillStyle = g;
+    tctx.fillRect(0, 0, 512, 512);
+    img.src = tmp.toDataURL();
+  }
+
+  function drawImageToOffscreen() {
+    // Fit image to canvas dimensions, filling entire canvas
+    imgCanvas.width = state.w;
+    imgCanvas.height = state.h;
+
+    imgCtx.clearRect(0, 0, state.w, state.h);
+    imgCtx.fillStyle = "#fff";
+    imgCtx.fillRect(0, 0, state.w, state.h);
+
+    if (img.naturalWidth && img.naturalHeight) {
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      
+      // Calculate scale to fit image (maintain aspect ratio) - use min to fit within screen
+      const scale = Math.min(state.w / iw, state.h / ih);
+      const scaledW = iw * scale;
+      const scaledH = ih * scale;
+      
+      // Create a pattern that tiles/repeats the image at the scaled size
+      // First create a temporary canvas with the scaled image
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = scaledW;
+      tempCanvas.height = scaledH;
+      const tempCtx = tempCanvas.getContext('2d');
+      tempCtx.drawImage(img, 0, 0, scaledW, scaledH);
+      
+      // Create pattern from the scaled image
+      const pattern = imgCtx.createPattern(tempCanvas, 'repeat');
+      
+      // Calculate center offset to center the tiling
+      const offsetX = (state.w % scaledW) / 2;
+      const offsetY = (state.h % scaledH) / 2;
+      
+      // Fill the entire canvas with the tiled pattern, centered
+      imgCtx.save();
+      imgCtx.translate(offsetX, offsetY);
+      imgCtx.fillStyle = pattern;
+      imgCtx.fillRect(-offsetX, -offsetY, state.w + scaledW, state.h + scaledH);
+      imgCtx.restore();
+    }
+  }
+
+  function recomputeDots() {
+    // Don't compute if dimensions aren't set yet
+    if (state.w === 0 || state.h === 0) {
+      return;
+    }
+    
+    drawImageToOffscreen();
+    dots = [];
+
+    // Create rectangular grid with even spacing throughout, filling entire canvas
+    const spacing = state.spacing * (100 / state.density);
+    const cols = Math.ceil(state.w / spacing) + 1; // +1 to ensure coverage
+    const rows = Math.ceil(state.h / spacing) + 1; // +1 to ensure coverage
+
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const x = j * spacing;
+        const y = i * spacing;
+        
+        // Map to image UV coordinates [0,1]
+        const u = Math.min(1, Math.max(0, x / state.w));
+        const v = Math.min(1, Math.max(0, y / state.h));
+
+        dots.push({ x, y, u, v });
+      }
+    }
+  }
+
+  function sampleBrightness(u, v) {
+    const x = Math.max(0, Math.min(imgCanvas.width - 1, Math.floor(u * imgCanvas.width)));
+    const y = Math.max(0, Math.min(imgCanvas.height - 1, Math.floor(v * imgCanvas.height)));
+    const data = imgCtx.getImageData(x, y, 1, 1).data;
+    const [R, G, B] = data;
+    const lum = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255;
+    return lum;
+  }
+
+  function hexToRgb(hex) {
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? {
+      r: parseInt(result[1], 16),
+      g: parseInt(result[2], 16),
+      b: parseInt(result[3], 16)
+    } : null;
+  }
+
+  function addGrain() {
+    const imageData = ctx.getImageData(0, 0, state.w, state.h);
+    const data = imageData.data;
+    const grainAmount = state.noiseStrength * 2;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const grain = (Math.random() - 0.5) * grainAmount;
+      data[i] = Math.max(0, Math.min(255, data[i] + grain));     // R
+      data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + grain)); // G
+      data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + grain)); // B
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  function render() {
+    state.t += 1/60;
+
+    ctx.clearRect(0, 0, state.w, state.h);
+
+    // Background color
+    ctx.fillStyle = state.bgColor;
+    ctx.fillRect(0, 0, state.w, state.h);
+
+    // Only render if we have dots and valid dimensions
+    if (dots.length === 0 || state.w === 0 || state.h === 0) {
+      requestAnimationFrame(render);
+      return;
+    }
+
+    const hoverRadius = 90;
+
+    // Center point for ripple animation
+    const centerX = state.w / 2;
+    const centerY = state.h / 2;
+    const maxDist = Math.sqrt(centerX * centerX + centerY * centerY);
+    
+    // Ripple parameters
+    const rippleSpeed = 0.8; // Speed of ripple waves (increased for more visible movement)
+    const rippleFrequency = 0.03; // Frequency of waves (increased for more ripples)
+    const rippleAmplitude = 0.7; // How much size varies (70% of base radius - more intense)
+
+    for (const d of dots) {
+      const x = d.x;
+      const y = d.y;
+
+      // Base radius: use image-based sizing if image is uploaded, otherwise use maxDot
+      let radius = state.maxDot;
+      if (hasUserImage && img.complete && img.naturalWidth && img.naturalHeight) {
+        const lum = sampleBrightness(d.u, d.v);
+        const darkness = 1 - lum;
+        radius = darkness * state.maxDot;
+        // Ensure minimum visible radius
+        radius = Math.max(0.5, radius);
+      }
+
+      // Apply ripple effect if enabled
+      if (state.enableRipple) {
+        // Calculate distance from center
+        const dx = x - centerX;
+        const dy = y - centerY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        
+        // Create ripple effect based on distance and time
+        // Multiple ripples for more complex animation
+        const ripple1 = Math.sin(dist * rippleFrequency - state.t * rippleSpeed);
+        const ripple2 = Math.sin(dist * rippleFrequency * 1.5 - state.t * rippleSpeed * 0.8);
+        const ripple3 = Math.cos(dist * rippleFrequency * 0.7 - state.t * rippleSpeed * 1.2);
+        
+        // Combine ripples for more organic effect
+        const rippleValue = (ripple1 + ripple2 * 0.5 + ripple3 * 0.3) / 1.8;
+        
+        // Apply ripple to the base radius (whether from image or maxDot)
+        radius = radius * (1 + rippleValue * rippleAmplitude);
+      }
+      
+      // Ensure minimum visible radius
+      radius = Math.max(0.5, radius);
+
+      // hover inflate with smooth falloff
+      if (mouse.inside) {
+        const mouseDx = x - mouse.x;
+        const mouseDy = y - mouse.y;
+        const mouseDist = Math.sqrt(mouseDx * mouseDx + mouseDy * mouseDy);
+        if (mouseDist < hoverRadius) {
+          const k = (1 - mouseDist / hoverRadius);
+          radius *= (1 + k * state.hoverBoost);
+        }
+      }
+
+      // Use dot color
+      ctx.fillStyle = state.dotColor;
+
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(0.5, radius), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Add effects if enabled (but we removed the controls, so this won't run)
+    if (state.enableNoise) {
+      addGrain();
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  // Mouse tracking for hover effect
+  canvas.addEventListener("mousemove", (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.inside = true;
+  });
+  canvas.addEventListener("mouseleave", () => {
+    mouse.inside = false;
+  });
+
+  upload.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      hasUserImage = true;
+      state.enableRipple = false; // Auto-pause ripple when image is uploaded
+      recomputeDots();
+      if (activeTab === "upload") {
+        loadTabContent("upload");
+      }
+      // Update ripple checkbox if textures tab is open
+      if (activeTab === "textures") {
+        loadTabContent("textures");
+      }
+    };
+    img.src = url;
+  });
+
+  // Auto-upload starter-image.png on load
+  function loadStarterImage() {
+    // Use the same approach as manual upload
+    fetch("assets/images/starter-image.png")
+      .then(response => {
+        if (!response.ok) throw new Error("Failed to fetch");
+        return response.blob();
+      })
+      .then(blob => {
+        const url = URL.createObjectURL(blob);
+        const newImg = new Image();
+        newImg.onload = () => {
+          img = newImg;
+          URL.revokeObjectURL(url);
+          hasUserImage = true;
+          state.enableRipple = false; // Auto-pause ripple when image is uploaded
+          // Wait a frame to ensure image is fully processed
+          requestAnimationFrame(() => {
+            recomputeDots();
+            render(); // Force immediate render to show dots
+            if (activeTab === "upload") {
+              loadTabContent("upload");
+            }
+            // Update ripple checkbox if textures tab is open
+            if (activeTab === "textures") {
+              loadTabContent("textures");
+            }
+          });
+        };
+        newImg.onerror = () => {
+          URL.revokeObjectURL(url);
+          console.warn("Could not load starter-image.png");
+          hasUserImage = false;
+        };
+        newImg.src = url;
+      })
+      .catch(err => {
+        console.warn("Could not load starter-image.png:", err);
+        hasUserImage = false;
+      });
+  }
+
+  // Init - resize sets dimensions and calls recomputeDots
+  resize();
+  render();
+  
+  // Image loading disabled - using ripple animation instead
+  // window.addEventListener("load", () => {
+  //   loadStarterImage();
+  // });
+  
+  // if (document.readyState === 'complete') {
+  //   loadStarterImage();
+  // }
+  
+  // Load initial tab content (but don't open panel)
+  // loadTabContent(activeTab);
+})();
+</script>
+</body>
+</html>
+
